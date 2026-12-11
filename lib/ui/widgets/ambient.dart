@@ -1,5 +1,6 @@
-// Fundo de luz: o redemoinho em shader do PWA, desenhado em 30% da resolução
-// e a 30 quadros por segundo. Sem shader, fica um degradê parado.
+// Fundo de luz: o redemoinho em shader do PWA, desenhado em 25% da resolução
+// e a 20 quadros por segundo, pausado com o teclado aberto. Sem shader,
+// fica um degradê parado.
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -67,8 +68,16 @@ class _AmbientBackgroundState extends State<AmbientBackground>
     }
   }
 
+  bool get _keyboardOpen =>
+      WidgetsBinding.instance.platformDispatcher.views.first.viewInsets.bottom > 0;
+
+  @override
+  void didChangeMetrics() => _sync();
+
   void _sync() {
-    final animate = _shader != null && motionOn(context);
+    // Com o teclado aberto (ou abrindo), o fundo congela: rasterizar o
+    // shader a cada quadro disputava a thread com a animação do teclado.
+    final animate = _shader != null && motionOn(context) && !_keyboardOpen;
     _look.theme = StoreScope.of(context).settings.theme;
     _look.intense = StoreScope.of(context).settings.motion == 'intense';
     if (animate && !_ticker.isActive) {
@@ -83,7 +92,7 @@ class _AmbientBackgroundState extends State<AmbientBackground>
 
   void _tick(Duration elapsed) {
     final dt = (elapsed - _last).inMicroseconds / 1e6;
-    if (dt < 0.033) return;
+    if (dt < 0.05) return;
     _last = elapsed;
     _look.step(min(dt, 0.1));
     _frame.value++;
@@ -184,8 +193,8 @@ class _BackgroundPainter extends CustomPainter {
       );
       return;
     }
-    final width = max(64, (size.width * 0.3).round());
-    final height = max(64, (size.height * 0.3).round());
+    final width = max(64, (size.width * 0.25).round());
+    final height = max(64, (size.height * 0.25).round());
     final deep = paletteOf(look.theme).deep;
     var i = 0;
     for (final value in [
