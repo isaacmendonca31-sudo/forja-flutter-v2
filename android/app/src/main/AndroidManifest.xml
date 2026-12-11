@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sem esta permissão o Android ignora o HapticFeedback (fim do
+         descanso, série concluída) silenciosamente. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application
         android:label="forja"
         android:name="${applicationName}"
