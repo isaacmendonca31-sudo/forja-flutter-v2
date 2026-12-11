@@ -191,10 +191,7 @@ class TodayScreen extends StatelessWidget {
                     ],
                   ),
                   Text(day.title,
-                      style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.8)),
+                      style: Theme.of(context).textTheme.headlineMedium),
                   Text(
                     '${day.items.length} exercícios · $sets séries · '
                     '~${_minutes(store, day)} min · ${groups.join(', ')}',
@@ -585,6 +582,7 @@ class _SheenButton extends StatelessWidget {
             child: IgnorePointer(
               child: Loop(
                 duration: const Duration(milliseconds: 5500),
+                maxCycles: 3,
                 builder: (context, t) {
                   // Parado em 70% do ciclo; depois atravessa o botão.
                   final x = t < 0.7 ? -1.3 : -1.3 + 2.6 * ((t - 0.7) / 0.3);

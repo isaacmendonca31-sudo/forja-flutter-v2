@@ -21,6 +21,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool? _splash;
 
+  /// Abas já visitadas: construídas na primeira visita e mantidas montadas
+  /// depois, preservando rolagem e estado (sem repetir a entrada).
+  final Set<int> _visited = {0};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -32,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final store = StoreScope.of(context);
     final error = store.saveError;
     final tab = store.tab;
+    _visited.add(tab);
     return Stack(
       children: [
         Scaffold(
@@ -47,15 +52,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Text(error),
                 ),
               Expanded(
-                child: KeyedSubtree(
-                  key: ValueKey(tab),
-                  child: switch (tab) {
-                    0 => const TodayScreen(),
-                    1 => const ProgressScreen(),
-                    2 => const HistoryScreen(),
-                    3 => const LibraryScreen(),
-                    _ => const SettingsScreen(),
-                  },
+                child: IndexedStack(
+                  index: tab,
+                  children: [
+                    for (var i = 0; i < 5; i++)
+                      if (_visited.contains(i) || i == tab)
+                        switch (i) {
+                          0 => const TodayScreen(),
+                          1 => const ProgressScreen(),
+                          2 => const HistoryScreen(),
+                          3 => const LibraryScreen(),
+                          _ => const SettingsScreen(),
+                        }
+                      else
+                        const SizedBox.shrink(),
+                  ],
                 ),
               ),
             ],

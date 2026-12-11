@@ -17,52 +17,75 @@ class HistoryScreen extends StatelessWidget {
     final store = StoreScope.of(context);
     final sessions = store.sessions;
     final count = sessions.length;
-    var month = '';
 
-    return ScreenList(
-      spacing: 10,
-      children: [
-        PageHead(
-          'Histórico',
-          subtitle: '$count treino${count == 1 ? '' : 's'} '
-              'registrado${count == 1 ? '' : 's'}',
-        ),
-        if (sessions.isEmpty)
-          const GlassCard(
+    // Lista preguiçosa: o histórico cresce sem teto, então só os cartões
+    // visíveis são construídos. A entrada animada fica nos primeiros itens.
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(
+          16, 10, 16, MediaQuery.paddingOf(context).bottom + 16),
+      itemCount: sessions.length + 1,
+      itemBuilder: (context, i) {
+        if (i == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
               children: [
-                Icon(Icons.schedule, size: 40, color: Forja.muted),
-                SizedBox(height: 10),
-                Text(
-                  'Seu histórico começa no primeiro treino',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                PageHead(
+                  'Histórico',
+                  subtitle: '$count treino${count == 1 ? '' : 's'} '
+                      'registrado${count == 1 ? '' : 's'}',
                 ),
-                SizedBox(height: 6),
-                Text(
-                  'Cada treino finalizado aparece aqui, com séries, volume e '
-                  'o rank.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Forja.muted),
-                ),
+                if (sessions.isEmpty)
+                  const GlassCard(
+                    child: Column(
+                      children: [
+                        Icon(Icons.schedule, size: 40, color: Forja.muted),
+                        SizedBox(height: 10),
+                        Text(
+                          'Seu histórico começa no primeiro treino',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.w700),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          'Cada treino finalizado aparece aqui, com séries, '
+                          'volume e o rank.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Forja.muted),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
+          );
+        }
+        final session = sessions[i - 1];
+        final month = fmtMonth(session.date);
+        final newMonth =
+            i == 1 || fmtMonth(sessions[i - 2].date) != month;
+        final row = _row(context, store, sessions, session);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (newMonth)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 0, 10),
+                  child: Text(
+                    month,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              if (i <= 8) RiseIn(index: i, child: row) else row,
+            ],
           ),
-        for (final s in sessions) ...[
-          if (fmtMonth(s.date) != month)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                month = fmtMonth(s.date),
-                style: const TextStyle(
-                    color: Forja.muted,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700),
-              ),
-            ),
-          _row(context, store, sessions, s),
-        ],
-      ],
+        );
+      },
     );
   }
 
@@ -80,7 +103,7 @@ class HistoryScreen extends StatelessWidget {
         ),
       ),
       child: GlassCard(
-        radius: 18,
+        radius: Forja.radiusMedium,
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
@@ -89,7 +112,7 @@ class HistoryScreen extends StatelessWidget {
               height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0x14FFFFFF),
+                color: Forja.hair,
                 borderRadius: BorderRadius.circular(Forja.radiusSmall),
               ),
               child: Text(

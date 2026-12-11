@@ -46,7 +46,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     // Lista preguiçosa: são dezenas de cartões.
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(
-          16, 16, 16, MediaQuery.paddingOf(context).bottom + 16),
+          16, 10, 16, MediaQuery.paddingOf(context).bottom + 16),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: items.length + 1,
       itemBuilder: (context, i) {
@@ -105,7 +105,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       scale: 0.985,
       onTap: () => _detail(context, e),
       child: GlassCard(
-        radius: 18,
+        radius: Forja.radiusMedium,
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [

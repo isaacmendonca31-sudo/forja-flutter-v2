@@ -235,10 +235,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                           draft.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.6),
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                         Text(
                           '$dayName · rascunho salvo automaticamente',
@@ -354,6 +351,9 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
+              // Com o teclado aberto a barra inferior some; o descanso
+              // continua visível aqui, sem reconstruir a tela.
+              if (_keyboardOpen) const _RestChip(),
               _Clock(draft),
               IconButton(
                 tooltip: draft.paused ? 'Retomar treino' : 'Pausar treino',
@@ -431,6 +431,89 @@ class _ClockState extends State<_Clock> {
         fontWeight: FontWeight.w800,
         color: widget.draft.paused ? Forja.warning : Forja.text,
         fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+}
+
+/// Mini-indicador do descanso na barra fixa, visível com o teclado aberto
+/// (quando a barra inferior some). Timer próprio de 1 s, isolado: não
+/// reconstrói a tela de treino.
+class _RestChip extends StatefulWidget {
+  const _RestChip();
+
+  @override
+  State<_RestChip> createState() => _RestChipState();
+}
+
+class _RestChipState extends State<_RestChip> {
+  Timer? _timer;
+  int? _shown;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = StoreScope.of(context).restEnd != null;
+    if (active && _timer == null) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    } else if (!active) {
+      _timer?.cancel();
+      _timer = null;
+      _shown = null;
+    }
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final store = StoreScope.of(context);
+    final end = store.restEnd;
+    if (end == null) return;
+    final left = (end.difference(store.now).inMilliseconds / 1000).ceil();
+    if (left != _shown) {
+      _shown = left;
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final end = store.restEnd;
+    if (end == null) return const SizedBox.shrink();
+    final left = (end.difference(store.now).inMilliseconds / 1000).ceil();
+    final over = left <= 0;
+    final accent = Theme.of(context).colorScheme.primary;
+    return RepaintBoundary(
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: over ? accent : Forja.fillSoft,
+          borderRadius: BorderRadius.circular(Forja.radiusPill),
+          border: Border.all(color: accent.withValues(alpha: 0.6)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.timer_outlined,
+                size: 16, color: over ? Forja.onAccent : accent),
+            const SizedBox(width: 4),
+            Text(
+              fmtClock(left),
+              style: TextStyle(
+                color: over ? Forja.onAccent : Forja.text,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
