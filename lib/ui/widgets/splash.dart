@@ -17,7 +17,7 @@ class Splash extends StatefulWidget {
 class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
+    duration: const Duration(milliseconds: 800),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -34,6 +34,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
+          // Linha do tempo original (1200 ms) comprimida para 800 ms.
           final ms = _controller.value * 1200;
           final fade = 1 - ((ms - 900) / 300).clamp(0.0, 1.0);
           final word = ((ms - 450) / 400).clamp(0.0, 1.0);

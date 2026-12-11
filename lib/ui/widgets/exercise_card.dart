@@ -43,7 +43,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0x0DFFFFFF),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Forja.radiusMedium),
         border: Border.all(color: Forja.hair),
       ),
       clipBehavior: Clip.antiAlias,
@@ -88,18 +88,36 @@ class _ExerciseCardState extends State<ExerciseCard> {
       );
     }
 
+    final title = Text.rich(
+      TextSpan(children: [
+        TextSpan(text: item.name),
+        if (finished)
+          const TextSpan(
+              text: '  ✓', style: TextStyle(color: Forja.success)),
+      ]),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        // Pulado apagado pela cor, sem Opacity global (saveLayer caro).
+        color: item.skipped ? Forja.muted : Forja.text,
+      ),
+    );
     final head = Row(
       children: [
         Expanded(
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(text: item.name),
-              if (finished)
-                const TextSpan(
-                    text: '  ✓', style: TextStyle(color: Forja.success)),
-            ]),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
+          // Concluído: o título inteiro expande/recolhe, não só a setinha.
+          child: finished
+              ? Pressable(
+                  scale: 0.99,
+                  label: collapsed
+                      ? 'Expandir exercício concluído'
+                      : 'Recolher exercício concluído',
+                  onTap: () => setState(() => _expanded = !_expanded),
+                  child: title,
+                )
+              : title,
         ),
         const SizedBox(width: 8),
         Tag(kGroups[item.group] ?? ''),
@@ -143,14 +161,8 @@ class _ExerciseCardState extends State<ExerciseCard> {
       body.addAll(_details(context, store, exercise, accent));
     }
 
-    return Opacity(
-      opacity: item.skipped
-          ? 0.55
-          : widget.current || finished
-              ? 1
-              : 0.92,
-      child: GlassCard(
-        fill: const Color(0xE6111318),
+    return GlassCard(
+        fill: item.skipped ? const Color(0x99111318) : Forja.cardFill,
         borderColor: widget.current
             ? accent
             : finished
@@ -169,7 +181,6 @@ class _ExerciseCardState extends State<ExerciseCard> {
             children: body,
           ),
         ),
-      ),
     );
   }
 
@@ -185,7 +196,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
     const headStyle = TextStyle(
         color: Forja.muted, fontSize: 12, fontWeight: FontWeight.w700);
     final small = OutlinedButton.styleFrom(
-      minimumSize: const Size(48, 44),
+      minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 12),
     );
 

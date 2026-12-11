@@ -13,10 +13,16 @@ bool motionOn(BuildContext context) =>
 const Map<Rank, Color> kRankColors = {
   Rank.c: Color(0xFFFFC233),
   Rank.b: Color(0xFF6CB4FF),
+  // O A segue a cor do tema (como no fundo); este verde é só reserva.
   Rank.a: Color(0xFF76E06F),
   Rank.s: Color(0xFFB894FF),
   Rank.sss: Color(0xFFB894FF),
 };
+
+/// Cor do rank; o A acompanha o accent do tema escolhido.
+Color rankColor(BuildContext context, Rank rank) => rank == Rank.a
+    ? Theme.of(context).colorScheme.primary
+    : kRankColors[rank]!;
 
 const List<Color> _rainbow = [
   Color(0xFFFF7A7A),
@@ -27,43 +33,80 @@ const List<Color> _rainbow = [
   Color(0xFFFF7A7A),
 ];
 
-/// Controlador em loop que só roda com as animações ligadas.
+/// Controlador em loop que só roda com as animações ligadas, pausa em
+/// segundo plano e pode ter teto de ciclos (ex.: o reflexo do botão
+/// principal não precisa passar para sempre).
 class Loop extends StatefulWidget {
   const Loop({
     super.key,
     required this.duration,
     required this.builder,
     this.reverse = false,
+    this.maxCycles,
   });
 
   final Duration duration;
   final bool reverse;
+  final int? maxCycles;
   final Widget Function(BuildContext context, double t) builder;
 
   @override
   State<Loop> createState() => _LoopState();
 }
 
-class _LoopState extends State<Loop> with SingleTickerProviderStateMixin {
+class _LoopState extends State<Loop>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller =
-      AnimationController(vsync: this, duration: widget.duration);
+      AnimationController(vsync: this, duration: widget.duration)
+        ..addStatusListener(_onStatus);
+  bool _resumed = true;
+  int _cycles = 0;
+
+  void _onStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _cycles++;
+    final max = widget.maxCycles;
+    if (max != null && _cycles >= max) _controller.stop();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    _sync();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (motionOn(context)) {
+    _sync();
+  }
+
+  void _sync() {
+    final max = widget.maxCycles;
+    final done = max != null && _cycles >= max;
+    if (!mounted) return;
+    if (motionOn(context) && _resumed && !done) {
       if (!_controller.isAnimating) {
         _controller.repeat(reverse: widget.reverse);
       }
-    } else {
+    } else if (!motionOn(context)) {
       _controller
         ..stop()
         ..value = 0;
+    } else {
+      _controller.stop();
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
@@ -84,7 +127,7 @@ class RankBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = kRankColors[rank]!;
+    final color = rankColor(context, rank);
     Widget badge(double t) {
       final rainbow = rank == Rank.sss;
       return Container(
@@ -267,8 +310,9 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
     final halo = glow;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
+    // Sem AnimatedContainer: interpolar sombras borradas de vários cards
+    // ao mesmo tempo custava caro e a transição era quase invisível.
+    return Container(
       decoration: BoxDecoration(
         borderRadius: shape,
         color: fill,
@@ -279,8 +323,8 @@ class GlassCard extends StatelessWidget {
                 color: halo, blurRadius: 24, blurStyle: BlurStyle.outer),
           const BoxShadow(
             color: Color(0x59000000),
-            blurRadius: 30,
-            offset: Offset(0, 14),
+            blurRadius: 18,
+            offset: Offset(0, 8),
             blurStyle: BlurStyle.outer,
           ),
         ],
@@ -335,16 +379,16 @@ class Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final (background, foreground) = switch (kind) {
-      TagKind.neutral => (const Color(0x1AFFFFFF), Forja.text),
+      TagKind.neutral => (Forja.border, Forja.text),
       TagKind.accent => (accent, Forja.onAccent),
-      TagKind.ok => (const Color(0x293DDC97), Forja.success),
-      TagKind.warn => (const Color(0x29FFC233), Forja.warning),
+      TagKind.ok => (Forja.success.withValues(alpha: 0.16), Forja.success),
+      TagKind.warn => (Forja.warning.withValues(alpha: 0.16), Forja.warning),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(Forja.radiusPill),
       ),
       child: Text(
         text,
@@ -443,16 +487,16 @@ class PageHead extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 30,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineLarge,
               ),
               if (sub != null) ...[
-                const SizedBox(height: 4),
-                Text(sub, style: const TextStyle(color: Forja.muted)),
+                const SizedBox(height: 2),
+                Text(sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall),
               ],
             ],
           ),
@@ -474,7 +518,7 @@ class StatBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.all(small ? 10 : 14),
         decoration: BoxDecoration(
-          color: const Color(0x0AFFFFFF),
+          color: Forja.fillFaint,
           borderRadius: BorderRadius.circular(Forja.radiusSmall),
           border: Border.all(color: Forja.hair),
         ),
@@ -509,7 +553,10 @@ class SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(2, 20, 2, 8),
         child: Text(
           text,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontSize: 18),
         ),
       );
 }
@@ -551,7 +598,7 @@ class ScreenList extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-          16, 16, 16, MediaQuery.paddingOf(context).bottom + 16),
+          16, 10, 16, MediaQuery.paddingOf(context).bottom + 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: spacing,
@@ -590,8 +637,8 @@ class ForjaChip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: selected ? accent : const Color(0x0FFFFFFF),
-            borderRadius: BorderRadius.circular(99),
+            color: selected ? accent : Forja.fillSoft,
+            borderRadius: BorderRadius.circular(Forja.radiusPill),
             border: Border.all(color: selected ? accent : Forja.border),
           ),
           child: Center(

@@ -21,13 +21,26 @@ class _RestBarState extends State<RestBar> {
   static const _presets = [60, 90, 120, 180];
 
   Timer? _timer;
+  int? _shownSecond;
+  double? _shownFraction;
+
   /// Compartilhado: a tela de baixo também tem um cronômetro montado.
   static DateTime? _notified;
 
   @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // O timer só existe enquanto há descanso ativo; parado, não acorda.
+    final active = StoreScope.of(context).restEnd != null;
+    if (active && _timer == null) {
+      _timer =
+          Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
+    } else if (!active) {
+      _timer?.cancel();
+      _timer = null;
+      _shownSecond = null;
+      _shownFraction = null;
+    }
   }
 
   void _tick() {
@@ -39,7 +52,19 @@ class _RestBarState extends State<RestBar> {
       _notified = end;
       if (store.settings.vibrate) HapticFeedback.vibrate();
     }
-    setState(() {});
+    // Só reconstrói se o segundo exibido ou o anel mudaram de forma visível.
+    final msLeft = end.difference(store.now).inMilliseconds;
+    final second = (msLeft / 1000).ceil();
+    final fraction = store.restSeconds <= 0
+        ? 0.0
+        : (msLeft / (store.restSeconds * 1000)).clamp(0.0, 1.0);
+    if (second != _shownSecond ||
+        _shownFraction == null ||
+        (fraction - _shownFraction!).abs() > 0.002) {
+      _shownSecond = second;
+      _shownFraction = fraction;
+      setState(() {});
+    }
   }
 
   @override
@@ -63,7 +88,7 @@ class _RestBarState extends State<RestBar> {
     final ink = over ? Forja.onAccent : Forja.text;
     final style = TextButton.styleFrom(
       foregroundColor: ink,
-      minimumSize: const Size(44, 40),
+      minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 6),
     );
 
@@ -87,14 +112,15 @@ class _RestBarState extends State<RestBar> {
             child: CustomPaint(
               painter: _RingPainter(fraction, over ? Forja.onAccent : accent),
               child: Center(
-                child: Text(
+                child: FittedBox(
+                  child: Text(
                   fmtClock(left),
-                  textScaler: TextScaler.noScaling,
                   style: TextStyle(
                     color: ink,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                   ),
                 ),
               ),
@@ -141,12 +167,13 @@ class _RestBarState extends State<RestBar> {
                       Expanded(
                         child: Pressable(
                           scale: 0.94,
+                          label: _presetLabel(seconds),
                           onTap: () => store.startRest(seconds),
                           child: Container(
-                            height: 36,
+                            height: 48,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(99),
+                              borderRadius: BorderRadius.circular(Forja.radiusPill),
                               border: Border.all(
                                   color: over
                                       ? Forja.onAccent
@@ -184,6 +211,14 @@ class _RestBarState extends State<RestBar> {
   }
 }
 
+/// Rótulo falado dos tempos prontos ("1:30" não diz nada no leitor).
+String _presetLabel(int seconds) {
+  final minutes = seconds ~/ 60;
+  final rest = seconds % 60;
+  final head = minutes == 1 ? 'Descanso de 1 minuto' : 'Descanso de $minutes minutos';
+  return rest == 0 ? head : '$head e $rest segundos';
+}
+
 class _RingPainter extends CustomPainter {
   _RingPainter(this.fraction, this.color);
 
@@ -197,7 +232,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0x1FFFFFFF);
+      ..color = Forja.borderStrong;
     canvas.drawArc(rect, 0, 2 * pi, false, paint);
     if (fraction > 0) {
       canvas.drawArc(

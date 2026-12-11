@@ -1,6 +1,4 @@
 // Cabeçalho da marca e navegação em pílula flutuante do PWA.
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/app_store.dart';
@@ -14,7 +12,7 @@ class BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.fromLTRB(
-          16, MediaQuery.paddingOf(context).top + 10, 16, 10),
+          16, MediaQuery.paddingOf(context).top + 6, 16, 6),
       decoration: const BoxDecoration(
         color: Color(0x9907080A),
         border: Border(bottom: BorderSide(color: Forja.hair)),
@@ -22,7 +20,7 @@ class BrandHeader extends StatelessWidget {
       child: Row(
         children: [
           CustomPaint(
-            size: const Size(30, 30),
+            size: const Size(26, 26),
             painter: _LogoPainter(Theme.of(context).colorScheme.primary),
           ),
           const SizedBox(width: 10),
@@ -91,12 +89,12 @@ class ForjaNav extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         child: ClipRRect(
           borderRadius: radius,
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: Container(
+          // Sem BackdropFilter: borrar o fundo animado a cada quadro custava
+          // GPU e bateria; fundo quase opaco dá o mesmo visual.
+          child: Container(
               height: 64,
               decoration: BoxDecoration(
-                color: const Color(0xB80E1014),
+                color: const Color(0xEB0E1014),
                 borderRadius: radius,
                 border: Border.all(color: Forja.hairHi),
               ),
@@ -136,7 +134,6 @@ class ForjaNav extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
           ),
         ),
       ),
@@ -147,8 +144,11 @@ class ForjaNav extends StatelessWidget {
     final selected = store.tab == i;
     final color = selected ? accent : Forja.muted;
     final (icon, label) = _items[i];
-    return Pressable(
+    return Semantics(
+      selected: selected,
+      child: Pressable(
       scale: 0.94,
+      label: label,
       onTap: () {
         // A partir do treino, volta para a raiz antes de trocar de aba.
         Navigator.of(context).popUntil((r) => r.isFirst);
@@ -162,12 +162,12 @@ class ForjaNav extends StatelessWidget {
           FittedBox(
             child: Text(
               label,
-              textScaler: TextScaler.noScaling,
               style: TextStyle(
                   color: color, fontSize: 11.5, fontWeight: FontWeight.w600),
             ),
           ),
         ],
+      ),
       ),
     );
   }

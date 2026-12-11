@@ -46,7 +46,7 @@ class _RankHeroState extends State<RankHero>
   @override
   Widget build(BuildContext context) {
     final rank = widget.rank;
-    final color = kRankColors[rank]!;
+    final color = rankColor(context, rank);
     final big = rank == Rank.s || rank == Rank.sss;
     final particles = !widget.effects
         ? 0

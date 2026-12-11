@@ -44,6 +44,8 @@ class _SetRowState extends State<SetRow> {
   late final TextEditingController _reps =
       TextEditingController(text: widget.set.reps?.toString() ?? '');
   ({bool weight, bool reps}) _invalid = (weight: false, reps: false);
+  final _weightFocus = FocusNode();
+  final _repsFocus = FocusNode();
 
   @override
   void didUpdateWidget(SetRow old) {
@@ -61,7 +63,14 @@ class _SetRowState extends State<SetRow> {
   void dispose() {
     _weight.dispose();
     _reps.dispose();
+    _weightFocus.dispose();
+    _repsFocus.dispose();
     super.dispose();
+  }
+
+  void _confirm() {
+    final result = widget.onToggle(_weight.text, _reps.text);
+    if (mounted) setState(() => _invalid = result);
   }
 
   Widget _field({
@@ -72,6 +81,9 @@ class _SetRowState extends State<SetRow> {
     required bool invalid,
     required bool decimal,
     required ValueChanged<String> onChanged,
+    required FocusNode focusNode,
+    required TextInputAction action,
+    required VoidCallback onSubmitted,
   }) {
     final accent = Theme.of(context).colorScheme.primary;
     final done = widget.set.done;
@@ -81,7 +93,7 @@ class _SetRowState extends State<SetRow> {
             ? Forja.danger
             : widget.isNext
                 ? accent.withValues(alpha: 0.8)
-                : const Color(0x1FFFFFFF);
+                : Forja.borderStrong;
     final shape = OutlineInputBorder(
       borderRadius: BorderRadius.circular(Forja.radiusSmall),
       borderSide: BorderSide(color: border),
@@ -92,7 +104,11 @@ class _SetRowState extends State<SetRow> {
         child: TextField(
           key: key,
           controller: controller,
+          focusNode: focusNode,
           readOnly: done,
+          // Avanço pelo teclado: carga → reps → confirmar a série.
+          textInputAction: action,
+          onSubmitted: (_) => onSubmitted(),
           textAlign: TextAlign.center,
           keyboardType: TextInputType.numberWithOptions(decimal: decimal),
           // Mantém o campo visível acima do teclado e do descanso.
@@ -105,9 +121,7 @@ class _SetRowState extends State<SetRow> {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF7D8492)),
+                fontSize: 20, fontWeight: FontWeight.w700, color: Forja.muted),
             filled: !done,
             enabledBorder: shape,
             focusedBorder: done
@@ -129,13 +143,13 @@ class _SetRowState extends State<SetRow> {
     final done = widget.set.done;
     final weightHint = widget.weightHint;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.fromLTRB(0, 4, 4, 4),
       decoration: BoxDecoration(
-        color: done ? const Color(0x1A3DDC97) : Colors.transparent,
+        color: done ? Forja.successSoft : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-            color: done ? const Color(0x523DDC97) : Colors.transparent),
+            color: done ? Forja.successBorder : Colors.transparent),
       ),
       child: Row(
         spacing: 8,
@@ -161,6 +175,9 @@ class _SetRowState extends State<SetRow> {
               widget.set.weight = parseDecimal(t);
               _invalid = (weight: false, reps: _invalid.reps);
             },
+            focusNode: _weightFocus,
+            action: TextInputAction.next,
+            onSubmitted: () => _repsFocus.requestFocus(),
           ),
           _field(
             key: Key('reps-${widget.id}'),
@@ -173,6 +190,13 @@ class _SetRowState extends State<SetRow> {
               widget.set.reps = int.tryParse(t);
               _invalid = (weight: _invalid.weight, reps: false);
             },
+            focusNode: _repsFocus,
+            action: TextInputAction.done,
+            onSubmitted: () {
+              // Confirmar pelo teclado marca a série e fecha o teclado.
+              if (!widget.set.done) _confirm();
+              _repsFocus.unfocus();
+            },
           ),
           Pressable(
             key: Key('check-${widget.id}'),
@@ -180,15 +204,12 @@ class _SetRowState extends State<SetRow> {
             label: done
                 ? 'Série ${widget.number}: desmarcar'
                 : 'Série ${widget.number}: marcar como feita',
-            onTap: () {
-              final result = widget.onToggle(_weight.text, _reps.text);
-              if (mounted) setState(() => _invalid = result);
-            },
+            onTap: _confirm,
             child: Container(
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: done ? Forja.success : const Color(0x12FFFFFF),
+                color: done ? Forja.success : Forja.fillSoft,
                 borderRadius: BorderRadius.circular(Forja.radiusSmall),
                 border: Border.all(
                     color: done ? Forja.success : Forja.border, width: 2),
