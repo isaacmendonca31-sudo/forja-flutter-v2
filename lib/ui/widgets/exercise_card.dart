@@ -267,7 +267,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
             weightHint: hint.weight,
             repsHint: hint.reps,
             isNext: i == next,
-            onChanged: store.saveDraft,
+            onChanged: () => store.saveDraft(notify: false),
             onToggle: (w, r) => widget.onToggle(i, w, r),
           );
         }),
@@ -344,7 +344,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
           hint: 'Ex.: ajuste do banco, dor, sensação…',
           onChanged: (v) {
             item.note = v;
-            store.saveDraft();
+            store.saveDraft(notify: false);
           },
         ),
     ];
