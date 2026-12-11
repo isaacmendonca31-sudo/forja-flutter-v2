@@ -1,0 +1,409 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../logic/format.dart';
+import '../../logic/summary.dart';
+import '../../logic/workout.dart';
+import '../../models/models.dart';
+import '../../state/app_store.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/exercise_card.dart';
+import '../widgets/forja_nav.dart';
+import '../widgets/rest_bar.dart';
+import '../widgets/set_row.dart';
+import 'session_screen.dart';
+import 'swap_sheet.dart';
+
+class WorkoutScreen extends StatefulWidget {
+  const WorkoutScreen({super.key});
+
+  @override
+  State<WorkoutScreen> createState() => _WorkoutScreenState();
+}
+
+class _WorkoutScreenState extends State<WorkoutScreen> {
+  final Map<String, GlobalKey> _cards = {};
+  bool _finishing = false;
+
+  DraftItem? _current(Draft draft) {
+    for (final it in draft.items) {
+      if (!it.finished) return it;
+    }
+    return null;
+  }
+
+  /// Rola até o cartão depois que a tela se redesenhar.
+  void _scrollTo(DraftItem item) {
+    final animate = motionOn(context);
+    Future<void>.delayed(Duration(milliseconds: animate ? 300 : 0), () {
+      if (!mounted) return;
+      final target = _cards[item.key]?.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: Duration(milliseconds: animate ? 350 : 0),
+        curve: Forja.ease,
+      );
+    });
+  }
+
+  ({bool weight, bool reps}) _toggle(
+      Draft draft, DraftItem item, int index, String wText, String rText) {
+    const fine = (weight: false, reps: false);
+    final store = StoreScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final entry = item.sets[index];
+
+    if (entry.done) {
+      entry.done = false;
+      HapticFeedback.selectionClick();
+      store.saveDraft();
+      return fine;
+    }
+
+    final hint = placeholderFor(item, index, store.lastOf(item.exerciseId),
+        store.exercise(item.exerciseId)?.step ?? 2.5);
+    final weight =
+        wText.trim().isEmpty ? hint.weight : parseDecimal(wText);
+    final reps = rText.trim().isEmpty ? hint.reps : int.tryParse(rText.trim());
+    final badWeight = weight == null || weight < 0 || weight > 1000;
+    final badReps = reps == null || reps < 1 || reps > 100;
+    if (weight == null || reps == null || badWeight || badReps) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text('Série ${index + 1}: informe a carga (0 a 1000 kg) e '
+              'as repetições (1 a 100).'),
+        ));
+      return (weight: badWeight, reps: badReps);
+    }
+
+    // Recorde em relação ao histórico e às séries anteriores de hoje.
+    final before = [
+      for (final s in store.sessions)
+        for (final it in s.items)
+          if (it.exerciseId == item.exerciseId) ...it.sets,
+    ];
+    final record = before.isEmpty
+        ? null
+        : recordLabel(
+            Best.of([
+              ...before,
+              for (final s in item.sets)
+                if (s.done) SetEntry(s.weight!, s.reps!),
+            ]),
+            Best.of([SetEntry(weight, reps)]),
+          );
+
+    entry
+      ..weight = weight
+      ..reps = reps
+      ..done = true;
+    item.doneAt = store.now.millisecondsSinceEpoch;
+    if (draft.paused) draft.togglePause(store.now.millisecondsSinceEpoch);
+    HapticFeedback.mediumImpact();
+
+    if (store.settings.autoRest && draft.doneSets < draft.totalSets) {
+      store.startRest(store.isCompound(item.exerciseId)
+          ? store.settings.restCompound
+          : store.settings.restIsolation);
+    } else {
+      store.stopRest();
+    }
+
+    String? message = record == null ? null : '🏆 $record!';
+    if (draft.doneSets >= draft.totalSets) {
+      message = 'Todas as séries concluídas. Toque em "Finalizar treino".';
+    }
+    if (message != null) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 2),
+        ));
+    }
+
+    store.saveDraft();
+    if (item.allDone) {
+      final next = _current(draft);
+      if (next != null) _scrollTo(next);
+    }
+    return fine;
+  }
+
+  Future<void> _swap(Draft draft, DraftItem item, {required bool busy}) async {
+    final next = await showSwapSheet(context, draft, item, busy: busy);
+    if (next != null && mounted) _scrollTo(next);
+  }
+
+  Future<void> _finish(Draft draft) async {
+    if (_finishing) return;
+    final store = StoreScope.of(context);
+    final navigator = Navigator.of(context);
+    final missing = draft.totalSets - draft.doneSets;
+    final nothing = !draft.items.any((i) => i.sets.any((s) => s.done));
+    if (missing > 0 || nothing) {
+      final ok = await confirm(
+        context,
+        title: nothing ? 'Nenhuma série registrada' : 'Finalizar treino?',
+        message: nothing
+            ? 'Não há nada para salvar. Descartar este treino?'
+            : '${draft.doneSets} séries registradas. As $missing não feitas '
+                'serão ignoradas.',
+        action: nothing ? 'Descartar' : 'Finalizar',
+      );
+      if (!ok) return;
+    }
+    _finishing = true;
+    final session = await store.finishWorkout();
+    if (session == null) {
+      navigator.pop();
+      return;
+    }
+    await navigator.pushReplacement(MaterialPageRoute<void>(
+      builder: (_) => SessionScreen(sessionId: session.id, justFinished: true),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final draft = store.draft;
+    if (draft == null) return const Scaffold();
+    final current = _current(draft);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    String dayName = '';
+    for (final d in store.plan.days) {
+      if (d.id == draft.dayId) dayName = d.name;
+    }
+
+    return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: keyboard
+          ? null
+          : const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [RestBar(), ForjaNav()],
+            ),
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                  16, MediaQuery.paddingOf(context).top + 8, 16, 8),
+              child: Row(
+                children: [
+                  IconButton.outlined(
+                    tooltip: 'Voltar',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          draft.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6),
+                        ),
+                        Text(
+                          '$dayName · rascunho salvo automaticamente',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Forja.muted, fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _bar(store, draft, current),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                    12, 12, 12, MediaQuery.paddingOf(context).bottom + 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 14,
+                  children: [
+                    for (var i = 0; i < draft.items.length; i++)
+                      KeyedSubtree(
+                        key: _cards.putIfAbsent(
+                            draft.items[i].key, GlobalKey.new),
+                        child: ExerciseCard(
+                          item: draft.items[i],
+                          index: i,
+                          current: identical(draft.items[i], current),
+                          onToggle: (set, w, r) =>
+                              _toggle(draft, draft.items[i], set, w, r),
+                          onSwap: () =>
+                              _swap(draft, draft.items[i], busy: false),
+                          onBusy: () =>
+                              _swap(draft, draft.items[i], busy: true),
+                        ),
+                      ),
+                    NotesField(
+                      initial: draft.note,
+                      hint: 'Observações do treino: sono, energia, dores…',
+                      onChanged: (v) {
+                        draft.note = v;
+                        store.saveDraft();
+                      },
+                    ),
+                    SizedBox(
+                      height: 56,
+                      child: FilledButton.icon(
+                        onPressed: () => _finish(draft),
+                        icon: const Icon(Icons.check),
+                        label: const Text('Finalizar treino'),
+                      ),
+                    ),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Forja.danger,
+                        backgroundColor: Colors.transparent,
+                        side: const BorderSide(color: Forja.danger),
+                      ),
+                      onPressed: () async {
+                        final navigator = Navigator.of(context);
+                        final ok = await confirm(
+                          context,
+                          title: 'Descartar este treino?',
+                          message: 'Todas as séries registradas agora serão '
+                              'perdidas.',
+                          action: 'Descartar',
+                        );
+                        if (!ok) return;
+                        navigator.pop();
+                        await store.discardDraft();
+                      },
+                      child: const Text('Descartar treino'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Barra fixa: onde estou, tempo, descanso e progresso.
+  Widget _bar(AppStore store, Draft draft, DraftItem? current) {
+    var now = draft.totalSets > 0 ? 'Tudo concluído' : 'Sem séries';
+    if (current != null) {
+      final next = current.sets.indexWhere((s) => !s.done);
+      now = 'Série ${next + 1} de ${current.sets.length} · ${current.name}';
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      decoration: const BoxDecoration(
+        color: Color(0xE60A0C0F),
+        border: Border(bottom: BorderSide(color: Forja.border)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  now,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              _Clock(draft),
+              IconButton(
+                tooltip: draft.paused ? 'Retomar treino' : 'Pausar treino',
+                onPressed: () {
+                  draft.togglePause(store.now.millisecondsSinceEpoch);
+                  store.saveDraft();
+                },
+                icon: Icon(draft.paused ? Icons.play_arrow : Icons.pause),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${draft.doneSets} de ${draft.totalSets} séries',
+                  style: const TextStyle(color: Forja.muted),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () =>
+                    store.startRest(store.settings.restIsolation),
+                icon: const Icon(Icons.timer_outlined, size: 20),
+                label: const Text('Descanso'),
+              ),
+            ],
+          ),
+          ForjaProgress(
+            draft.totalSets == 0 ? 0 : draft.doneSets / draft.totalSets,
+            height: 6,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Clock extends StatefulWidget {
+  const _Clock(this.draft);
+
+  final Draft draft;
+
+  @override
+  State<_Clock> createState() => _ClockState();
+}
+
+class _ClockState extends State<_Clock> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final seconds =
+        widget.draft.elapsedMs(store.now.millisecondsSinceEpoch) ~/ 1000;
+    final h = seconds ~/ 3600;
+    final text = h > 0
+        ? '$h:${fmtClock(seconds % 3600).padLeft(5, '0')}'
+        : fmtClock(seconds);
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+        color: widget.draft.paused ? Forja.warning : Forja.text,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+}
