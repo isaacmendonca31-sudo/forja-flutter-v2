@@ -18,7 +18,18 @@ class Forja {
   static const danger = Color(0xFFFF6B6B);
   static const info = Color(0xFF6CB4FF);
   static const radius = 24.0;
+  static const radiusMedium = 18.0;
   static const radiusSmall = 12.0;
+  static const radiusPill = 99.0;
+  // Alphas recorrentes sobre o fundo escuro.
+  static const borderStrong = Color(0x1FFFFFFF);
+  static const fillSoft = Color(0x0FFFFFFF);
+  static const fillFaint = Color(0x0AFFFFFF);
+  static const cardFill = Color(0xE6111318);
+  static const inputFill = Color(0x52000000);
+  static const outlinedFill = Color(0x8C3C424E);
+  static const successSoft = Color(0x1A3DDC97);
+  static const successBorder = Color(0x523DDC97);
   static const ease = Cubic(0.2, 0.8, 0.2, 1);
 }
 
@@ -91,6 +102,44 @@ ThemeData buildTheme(String theme) {
       error: Forja.danger,
     ),
     // O fundo animado fica atrás de todas as telas (ver app.dart).
+    // Escala tipográfica única, nos tamanhos que as telas já usavam soltos.
+    textTheme: const TextTheme(
+      displaySmall: TextStyle(
+          fontSize: 36,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.8,
+          color: Forja.text,
+          fontFeatures: [FontFeature.tabularFigures()]),
+      headlineLarge: TextStyle(
+          fontSize: 30,
+          height: 1.1,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -1,
+          color: Forja.text),
+      headlineMedium: TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.8,
+          color: Forja.text),
+      titleLarge: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.6,
+          color: Forja.text),
+      titleMedium: TextStyle(
+          fontSize: 17, fontWeight: FontWeight.w700, color: Forja.text),
+      titleSmall: TextStyle(
+          fontSize: 15.5, fontWeight: FontWeight.w700, color: Forja.text),
+      bodyLarge: TextStyle(fontSize: 16, color: Forja.text),
+      bodyMedium: TextStyle(fontSize: 14, color: Forja.text),
+      bodySmall: TextStyle(fontSize: 13, color: Forja.muted),
+      labelLarge: TextStyle(
+          fontSize: 14, fontWeight: FontWeight.w600, color: Forja.text),
+      labelMedium: TextStyle(
+          fontSize: 12, fontWeight: FontWeight.w600, color: Forja.muted),
+      labelSmall: TextStyle(
+          fontSize: 11, fontWeight: FontWeight.w500, color: Forja.muted),
+    ),
     scaffoldBackgroundColor: Colors.transparent,
     canvasColor: Forja.panel,
     appBarTheme: const AppBarThemeData(
@@ -104,7 +153,7 @@ ThemeData buildTheme(String theme) {
       elevation: 0,
       margin: EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(18)),
+        borderRadius: BorderRadius.all(Radius.circular(Forja.radiusMedium)),
         side: BorderSide(color: Forja.hair),
       ),
     ),
@@ -125,30 +174,30 @@ ThemeData buildTheme(String theme) {
         shape: buttonShape,
         textStyle: buttonText,
         foregroundColor: Forja.text,
-        backgroundColor: const Color(0x8C3C424E),
-        side: const BorderSide(color: Color(0x1FFFFFFF)),
+        backgroundColor: Forja.outlinedFill,
+        side: const BorderSide(color: Forja.borderStrong),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        minimumSize: const Size(48, 44),
+        minimumSize: const Size(48, 48),
         foregroundColor: Forja.text,
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: const Color(0x52000000),
-      hintStyle: const TextStyle(color: Color(0xFF7D8492)),
+      fillColor: Forja.inputFill,
+      hintStyle: const TextStyle(color: Forja.muted),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      enabledBorder: inputBorder(const Color(0x1FFFFFFF)),
-      border: inputBorder(const Color(0x1FFFFFFF)),
+      enabledBorder: inputBorder(Forja.borderStrong),
+      border: inputBorder(Forja.borderStrong),
       focusedBorder: inputBorder(accent, 2),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: const Color(0xF5101217),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Forja.radiusMedium),
         side: BorderSide(color: accent.withValues(alpha: 0.22)),
       ),
     ),
