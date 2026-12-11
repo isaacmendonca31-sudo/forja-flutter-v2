@@ -24,9 +24,34 @@ class WorkoutScreen extends StatefulWidget {
   State<WorkoutScreen> createState() => _WorkoutScreenState();
 }
 
-class _WorkoutScreenState extends State<WorkoutScreen> {
+class _WorkoutScreenState extends State<WorkoutScreen>
+    with WidgetsBindingObserver {
   final Map<String, GlobalKey> _cards = {};
   bool _finishing = false;
+  bool _keyboardOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Só reconstrói quando o teclado abre ou fecha. Ler viewInsets no build
+  // reconstruía a tela inteira a cada quadro da animação do teclado.
+  @override
+  void didChangeMetrics() {
+    final open =
+        WidgetsBinding.instance.platformDispatcher.views.first.viewInsets.bottom > 0;
+    if (open != _keyboardOpen && mounted) {
+      setState(() => _keyboardOpen = open);
+    }
+  }
 
   DraftItem? _current(Draft draft) {
     for (final it in draft.items) {
@@ -175,7 +200,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final draft = store.draft;
     if (draft == null) return const Scaffold();
     final current = _current(draft);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     String dayName = '';
     for (final d in store.plan.days) {
       if (d.id == draft.dayId) dayName = d.name;
@@ -183,7 +207,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     return Scaffold(
       extendBody: true,
-      bottomNavigationBar: keyboard
+      bottomNavigationBar: _keyboardOpen
           ? null
           : const Column(
               mainAxisSize: MainAxisSize.min,
@@ -242,7 +266,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       KeyedSubtree(
                         key: _cards.putIfAbsent(
                             draft.items[i].key, GlobalKey.new),
-                        child: ExerciseCard(
+                        // Pintura em cache: redimensionar com o teclado
+                        // não repinta os cards, só reposiciona.
+                        child: RepaintBoundary(
+                          child: ExerciseCard(
                           item: draft.items[i],
                           index: i,
                           current: identical(draft.items[i], current),
@@ -250,8 +277,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                               _toggle(draft, draft.items[i], set, w, r),
                           onSwap: () =>
                               _swap(draft, draft.items[i], busy: false),
-                          onBusy: () =>
-                              _swap(draft, draft.items[i], busy: true),
+                            onBusy: () =>
+                                _swap(draft, draft.items[i], busy: true),
+                          ),
                         ),
                       ),
                     NotesField(
@@ -259,7 +287,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       hint: 'Observações do treino: sono, energia, dores…',
                       onChanged: (v) {
                         draft.note = v;
-                        store.saveDraft();
+                        store.saveDraft(notify: false);
                       },
                     ),
                     SizedBox(
