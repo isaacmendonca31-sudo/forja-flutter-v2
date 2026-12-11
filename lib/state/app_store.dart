@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -149,14 +150,29 @@ class AppStore extends ChangeNotifier {
     await saveDraft();
   }
 
+  Timer? _draftTimer;
+
   /// Chame depois de alterar [draft].
-  Future<void> saveDraft() async {
+  ///
+  /// Na digitação, use `notify: false`: grava com um pequeno atraso e sem
+  /// reconstruir o app inteiro a cada tecla.
+  Future<void> saveDraft({bool notify = true}) async {
+    if (!notify) {
+      _draftTimer?.cancel();
+      _draftTimer = Timer(const Duration(milliseconds: 500), () {
+        final d = draft;
+        if (d != null) _put('draft', 'current', d.toJson());
+      });
+      return;
+    }
+    _draftTimer?.cancel();
     final d = draft;
     notifyListeners();
     if (d != null) await _put('draft', 'current', d.toJson());
   }
 
   Future<void> discardDraft() async {
+    _draftTimer?.cancel();
     draft = null;
     restEnd = null;
     notifyListeners();
@@ -212,6 +228,12 @@ class AppStore extends ChangeNotifier {
   Future<void> saveSettings() async {
     notifyListeners();
     await _put('settings', 'main', settings.toJson());
+  }
+
+  @override
+  void dispose() {
+    _draftTimer?.cancel();
+    super.dispose();
   }
 }
 
