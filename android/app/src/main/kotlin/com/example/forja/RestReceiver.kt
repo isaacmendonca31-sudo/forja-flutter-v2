@@ -36,6 +36,8 @@ class RestReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             alarm.cancel(pending)
+            context.getSharedPreferences("forja_descanso", Context.MODE_PRIVATE)
+                .edit().putLong("fim", 0L).apply()
             esconderCronometro(context)
             return
         }
