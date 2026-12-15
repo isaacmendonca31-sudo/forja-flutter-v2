@@ -2,6 +2,9 @@
     <!-- Sem esta permissão o Android ignora o HapticFeedback (fim do
          descanso, série concluída) silenciosamente. -->
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Notificação de fim de descanso com o app fechado. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <application
         android:label="forja"
         android:name="${applicationName}"
@@ -28,6 +31,9 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".RestReceiver"
+            android:exported="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
