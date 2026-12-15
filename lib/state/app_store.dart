@@ -59,6 +59,23 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sincroniza com a notificação: se pulou ou ajustou por lá,
+  /// o card reflete aqui.
+  Future<void> syncRest() async {
+    if (restEnd == null) return;
+    final fim = await ForjaHaptics.fimDescanso();
+    if (fim == 0) {
+      restEnd = null;
+      notifyListeners();
+    } else if (fim > 0) {
+      final novo = DateTime.fromMillisecondsSinceEpoch(fim);
+      if (novo.difference(restEnd!).inSeconds.abs() >= 2) {
+        restEnd = novo;
+        notifyListeners();
+      }
+    }
+  }
+
   void stopRest() {
     restEnd = null;
     ForjaHaptics.cancelarDescanso();
