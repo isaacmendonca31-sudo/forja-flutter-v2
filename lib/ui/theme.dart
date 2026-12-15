@@ -25,7 +25,7 @@ class Forja {
   static const borderStrong = Color(0x1FFFFFFF);
   static const fillSoft = Color(0x0FFFFFFF);
   static const fillFaint = Color(0x0AFFFFFF);
-  static const cardFill = Color(0xE6111318);
+  static const cardFill = Color(0xB3111318);
   static const inputFill = Color(0x52000000);
   static const outlinedFill = Color(0x8C3C424E);
   static const successSoft = Color(0x1A3DDC97);
