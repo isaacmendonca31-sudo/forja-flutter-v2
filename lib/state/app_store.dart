@@ -13,9 +13,16 @@ import '../logic/workout.dart';
 import '../models/models.dart';
 
 /// Estado do app: tudo em memória, gravando no [Storage] a cada mudança.
-class AppStore extends ChangeNotifier {
+class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   AppStore(this._storage, {DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+      : _clock = clock ?? DateTime.now {
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) syncRest();
+  }
 
   final Storage _storage;
   final DateTime Function() _clock;
