@@ -13,7 +13,11 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.widget.RemoteViews
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
+import io.github.d4viddf.hyperisland_kit.HyperAction
+import io.github.d4viddf.hyperisland_kit.HyperIslandNotification
+import io.github.d4viddf.hyperisland_kit.HyperPicture
 
 /// Serviço em primeiro plano que atualiza a notificação do descanso a
 /// cada segundo. Sem ele, o HyperOS segura o cronômetro da notificação
@@ -101,8 +105,10 @@ class RestService : Service() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Builder(this, RestReceiver.CHANNEL_TIMER_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        val builder = NotificationCompat.Builder(this, RestReceiver.CHANNEL_TIMER_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Descanso")
+            .setContentText(texto)
             .setCustomContentView(views)
             .setCustomBigContentView(views)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
@@ -110,7 +116,44 @@ class RestService : Service() {
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openApp)
-            .build()
+        // Hyper Island do HyperOS: mesmo mecanismo do timer nativo da
+        // Xiaomi. Se o aparelho não suportar, fica a notificação custom.
+        try {
+            if (HyperIslandNotification.isSupported(this)) {
+                val hyper = HyperIslandNotification.Builder(this, "forja_descanso", "Descanso")
+                    .addPicture(HyperPicture("forja_icon", this, R.mipmap.ic_launcher))
+                    .setBaseInfo(
+                        title = "Descanso",
+                        content = texto,
+                        pictureKey = "forja_icon"
+                    )
+                    .addAction(HyperAction(
+                        key = "menos", title = "-15s",
+                        pendingIntent = acao(44, RestReceiver.ACTION_MENOS),
+                        actionIntentType = 1
+                    ))
+                    .addAction(HyperAction(
+                        key = "mais", title = "+15s",
+                        pendingIntent = acao(45, RestReceiver.ACTION_MAIS),
+                        actionIntentType = 1
+                    ))
+                    .addAction(HyperAction(
+                        key = "pular", title = "Pular",
+                        pendingIntent = acao(43, RestReceiver.ACTION_PULAR),
+                        actionIntentType = 1
+                    ))
+                    .setSmallIslandIcon("forja_icon")
+                    .setBigIslandCountdown(fim, "forja_icon")
+                    .setIslandConfig(priority = 2, dismissible = false)
+                val extras = Bundle()
+                extras.putString("miui.focus.param", hyper.buildJsonParam())
+                extras.putAll(hyper.buildResourceBundle())
+                builder.addExtras(extras)
+            }
+        } catch (e: Exception) {
+            // Sem ilha, segue com a notificação customizada.
+        }
+        return builder.build()
     }
 
     companion object {
