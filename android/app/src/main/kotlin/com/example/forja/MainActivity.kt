@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.os.VibrationAttributes
 import android.os.VibratorManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -40,7 +41,17 @@ class MainActivity : FlutterActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             amplitudes.size == tempos.size
         ) {
-            vibrator.vibrate(VibrationEffect.createWaveform(tempos, amplitudes, -1))
+            val effect = VibrationEffect.createWaveform(tempos, amplitudes, -1)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Como alarme: nao passa pelo feedback ao toque do sistema,
+                // que no Poco/HyperOS pode estar desligado e calar o app.
+                val attrs = VibrationAttributes.createForUsage(
+                    VibrationAttributes.USAGE_ALARM
+                )
+                vibrator.vibrate(effect, attrs)
+            } else {
+                vibrator.vibrate(effect)
+            }
         } else {
             @Suppress("DEPRECATION")
             vibrator.vibrate(tempos, -1)
