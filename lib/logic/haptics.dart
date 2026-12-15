@@ -11,12 +11,13 @@ import 'package:flutter/services.dart';
 class ForjaHaptics {
   static const _channel = MethodChannel('forja/haptics');
 
-  /// Dois pulsos fortes: fim do descanso e treino finalizado.
+  /// Padrão de notificação importante: três pulsos longos em amplitude
+  /// máxima. Fim do descanso e treino finalizado.
   static Future<void> forte() async {
     try {
       await _channel.invokeMethod('vibrar', {
-        'tempos': [0, 280, 140, 280],
-        'amplitudes': [0, 255, 0, 255],
+        'tempos': [0, 400, 150, 400, 150, 650],
+        'amplitudes': [0, 255, 0, 255, 0, 255],
       });
     } on MissingPluginException {
       await HapticFeedback.vibrate();
