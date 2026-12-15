@@ -18,6 +18,7 @@ import androidx.core.app.NotificationCompat
 import io.github.d4viddf.hyperisland_kit.HyperAction
 import io.github.d4viddf.hyperisland_kit.HyperIslandNotification
 import io.github.d4viddf.hyperisland_kit.HyperPicture
+import io.github.d4viddf.hyperisland_kit.models.TimerInfo
 
 /// Serviço em primeiro plano que atualiza a notificação do descanso a
 /// cada segundo. Sem ele, o HyperOS segura o cronômetro da notificação
@@ -133,9 +134,11 @@ class RestService : Service() {
             if (HyperIslandNotification.isSupported(this)) {
                 val hyper = HyperIslandNotification.Builder(this, "forja_descanso", "Descanso")
                     .addPicture(HyperPicture("forja_icon", this, R.mipmap.ic_launcher))
-                    .setBaseInfo(
+                    .setChatInfo(
                         title = "Descanso",
-                        content = texto,
+                        timer = TimerInfo(
+                            -1, fim, total, System.currentTimeMillis()
+                        ),
                         pictureKey = "forja_icon"
                     )
                     .addAction(HyperAction(
