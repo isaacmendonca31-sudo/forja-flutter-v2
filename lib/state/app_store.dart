@@ -7,6 +7,7 @@ import '../data/library.dart';
 import '../data/plan.dart';
 import '../data/storage.dart';
 import '../logic/format.dart';
+import '../logic/haptics.dart';
 import '../logic/suggest.dart';
 import '../logic/workout.dart';
 import '../models/models.dart';
@@ -45,6 +46,7 @@ class AppStore extends ChangeNotifier {
   void startRest(int seconds) {
     restSeconds = seconds;
     restEnd = now.add(Duration(seconds: seconds));
+    if (settings.vibrate) ForjaHaptics.agendarDescanso(restEnd!);
     notifyListeners();
   }
 
@@ -53,11 +55,13 @@ class AppStore extends ChangeNotifier {
     if (end == null) return;
     restEnd = end.add(Duration(seconds: seconds));
     restSeconds += seconds;
+    if (settings.vibrate) ForjaHaptics.agendarDescanso(restEnd!);
     notifyListeners();
   }
 
   void stopRest() {
     restEnd = null;
+    ForjaHaptics.cancelarDescanso();
     notifyListeners();
   }
 
