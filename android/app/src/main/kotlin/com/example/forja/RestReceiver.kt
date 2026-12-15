@@ -133,62 +133,16 @@ class RestReceiver : BroadcastReceiver() {
         }
         val PATTERN = longArrayOf(0, 400, 150, 400, 150, 650)
 
-        /// Notificação flutuante e fixa com a contagem regressiva do
-        /// descanso: simples, só o tempo e o botão de pular.
+        /// Notificação flutuante com a contagem regressiva, atualizada
+        /// a cada segundo pelo RestService.
         fun mostrarCronometro(context: Context, fim: Long) {
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE)
-                as NotificationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                manager.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_TIMER_ID,
-                        "Descanso em andamento",
-                        NotificationManager.IMPORTANCE_LOW
-                    ).apply {
-                        description = "Contagem regressiva do descanso"
-                        setShowBadge(false)
-                    }
-                )
-            }
-            val openApp = PendingIntent.getActivity(
-                context, 0,
-                Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            fun acao(code: Int, action: String) = PendingIntent.getBroadcast(
-                context, code,
-                Intent(context, RestReceiver::class.java).apply { this.action = action },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
             context.getSharedPreferences("forja_descanso", Context.MODE_PRIVATE)
                 .edit().putLong("fim", fim).apply()
-            val views = RemoteViews(context.packageName, R.layout.notification_descanso)
-            views.setChronometer(
-                R.id.notif_cronometro,
-                SystemClock.elapsedRealtime() + (fim - System.currentTimeMillis()),
-                null,
-                true
-            )
-            views.setChronometerCountDown(R.id.notif_cronometro, true)
-            views.setOnClickPendingIntent(R.id.notif_menos, acao(44, ACTION_MENOS))
-            views.setOnClickPendingIntent(R.id.notif_mais, acao(45, ACTION_MAIS))
-            views.setOnClickPendingIntent(R.id.notif_pular, acao(43, ACTION_PULAR))
-            val notification = NotificationCompat.Builder(context, CHANNEL_TIMER_ID)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setCustomContentView(views)
-                .setCustomBigContentView(views)
-                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setContentIntent(openApp)
-                .build()
-            manager.notify(TIMER_NOTIFICATION_ID, notification)
+            RestService.iniciar(context, fim)
         }
 
         fun esconderCronometro(context: Context) {
+            RestService.parar(context)
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE)
                 as NotificationManager
             manager.cancel(TIMER_NOTIFICATION_ID)
