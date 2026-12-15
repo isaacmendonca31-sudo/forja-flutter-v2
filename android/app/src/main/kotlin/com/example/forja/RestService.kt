@@ -142,7 +142,6 @@ class RestService : Service() {
                         pendingIntent = acao(43, RestReceiver.ACTION_PULAR),
                         actionIntentType = 1
                     ))
-                    .setSmallIslandIcon("forja_icon")
                     .setBigIslandCountdown(fim, "forja_icon")
                     .setIslandConfig(priority = 2, dismissible = false)
                 val extras = Bundle()
