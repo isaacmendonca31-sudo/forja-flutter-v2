@@ -50,7 +50,12 @@ class _RestBarState extends State<RestBar> {
     if (end == null) return;
     if (!store.now.isBefore(end) && _notified != end) {
       _notified = end;
-      if (store.settings.vibrate) HapticFeedback.vibrate();
+      if (store.settings.vibrate) {
+        // Dois pulsos fortes: um só passava despercebido no bolso.
+        HapticFeedback.vibrate();
+        Future.delayed(const Duration(milliseconds: 350),
+            HapticFeedback.vibrate);
+      }
     }
     // Só reconstrói se o segundo exibido ou o anel mudaram de forma visível.
     final msLeft = end.difference(store.now).inMilliseconds;
