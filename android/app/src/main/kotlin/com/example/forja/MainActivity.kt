@@ -1,6 +1,11 @@
 package com.example.forja
 
+import android.Manifest
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -22,10 +27,48 @@ class MainActivity : FlutterActivity() {
                         .map { it.toInt() }.toIntArray()
                     vibrar(tempos, amplitudes)
                     result.success(null)
+                } else if (call.method == "agendarDescanso") {
+                    val quando = call.argument<Number>("quando")?.toLong()
+                    if (quando != null) agendarDescanso(quando)
+                    result.success(null)
+                } else if (call.method == "cancelarDescanso") {
+                    cancelarDescanso()
+                    result.success(null)
                 } else {
                     result.notImplemented()
                 }
             }
+    }
+
+    private fun descansoIntent(): PendingIntent {
+        val intent = Intent(this, RestReceiver::class.java)
+        return PendingIntent.getBroadcast(
+            this, 42, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun agendarDescanso(quando: Long) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
+        }
+        val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pending = descansoIntent()
+        val exato = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            alarm.canScheduleExactAlarms()
+        if (exato) {
+            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, pending)
+        } else {
+            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, pending)
+        }
+    }
+
+    private fun cancelarDescanso() {
+        val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.cancel(descansoIntent())
     }
 
     private fun vibrar(tempos: LongArray, amplitudes: IntArray) {
