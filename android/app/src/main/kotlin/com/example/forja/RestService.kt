@@ -140,8 +140,7 @@ class RestService : Service() {
                             -1, fim,
                             System.currentTimeMillis(),
                             System.currentTimeMillis()
-                        ),
-                        pictureKey = "forja_icon"
+                        )
                     )
                     .addAction(HyperAction(
                         key = "menos", title = "-15s",
