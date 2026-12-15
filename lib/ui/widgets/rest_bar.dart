@@ -2,10 +2,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../logic/format.dart';
+import '../../logic/haptics.dart';
 import '../../state/app_store.dart';
 import '../theme.dart';
 import 'common.dart';
@@ -51,10 +51,9 @@ class _RestBarState extends State<RestBar> {
     if (!store.now.isBefore(end) && _notified != end) {
       _notified = end;
       if (store.settings.vibrate) {
-        // Dois pulsos fortes: um só passava despercebido no bolso.
-        HapticFeedback.vibrate();
-        Future.delayed(const Duration(milliseconds: 350),
-            HapticFeedback.vibrate);
+        // Dois pulsos fortes pelo Vibrator direto: o HapticFeedback comum
+        // some quando o feedback ao toque do aparelho está desligado.
+        ForjaHaptics.forte();
       }
     }
     // Só reconstrói se o segundo exibido ou o anel mudaram de forma visível.
