@@ -63,4 +63,14 @@ class ForjaHaptics {
       await HapticFeedback.heavyImpact();
     }
   }
+
+  /// Fim do descanso segundo o sistema: 0 se foi pulado pela notificação.
+  static Future<int> fimDescanso() async {
+    try {
+      final fim = await _channel.invokeMethod<int>('fimDescanso');
+      return fim ?? 0;
+    } catch (_) {
+      return -1;
+    }
+  }
 }
