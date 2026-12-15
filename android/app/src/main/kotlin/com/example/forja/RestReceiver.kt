@@ -105,7 +105,7 @@ class RestReceiver : BroadcastReceiver() {
 
     companion object {
         const val CHANNEL_ID = "forja_descanso"
-        const val CHANNEL_TIMER_ID = "forja_descanso_timer"
+        const val CHANNEL_TIMER_ID = "forja_descanso_timer_v2"
         const val NOTIFICATION_ID = 42
         const val TIMER_NOTIFICATION_ID = 43
         const val ACTION_PULAR = "com.example.forja.PULAR_DESCANSO"

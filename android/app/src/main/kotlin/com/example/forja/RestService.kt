@@ -82,7 +82,7 @@ class RestService : Service() {
             NotificationChannel(
                 RestReceiver.CHANNEL_TIMER_ID,
                 "Descanso em andamento",
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "Contagem regressiva do descanso"
                 setShowBadge(false)
@@ -124,7 +124,8 @@ class RestService : Service() {
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setSilent(true)
             .setContentIntent(openApp)
         // Hyper Island do HyperOS: mesmo mecanismo do timer nativo da
         // Xiaomi. Se o aparelho não suportar, fica a notificação custom.
