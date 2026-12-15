@@ -43,7 +43,12 @@ class _RestBarState extends State<RestBar> {
     }
   }
 
+  int _syncTick = 0;
+
   void _tick() {
+    if (++_syncTick % 10 == 0) {
+      StoreScope.of(context).syncRest();
+    }
     if (!mounted) return;
     final store = StoreScope.of(context);
     final end = store.restEnd;
