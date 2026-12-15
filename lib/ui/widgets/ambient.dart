@@ -215,10 +215,10 @@ class _AmbientBackgroundState extends State<AmbientBackground>
                 end: Alignment.bottomCenter,
                 stops: [0, 0.22, 0.7, 1],
                 colors: [
-                  Color(0x8C08090B),
+                  Color(0x5908090B),
                   Color(0x0008090B),
                   Color(0x0008090B),
-                  Color(0x9908090B),
+                  Color(0x6608090B),
                 ],
               ),
             ),
