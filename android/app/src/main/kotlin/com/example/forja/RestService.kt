@@ -143,7 +143,7 @@ class RestService : Service() {
                         actionIntentType = 1
                     ))
                     .setBigIslandCountdown(fim, "forja_icon")
-                    .setIslandConfig(priority = 2, dismissible = false)
+                    .setIslandConfig(priority = 1, dismissible = false)
                 val extras = Bundle()
                 extras.putString("miui.focus.param", hyper.buildJsonParam())
                 extras.putAll(hyper.buildResourceBundle())
