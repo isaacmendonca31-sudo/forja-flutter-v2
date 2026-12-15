@@ -34,7 +34,7 @@ class _RestBarState extends State<RestBar> {
     final active = StoreScope.of(context).restEnd != null;
     if (active && _timer == null) {
       _timer =
-          Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
+          Timer.periodic(const Duration(milliseconds: 100), (_) => _tick());
     } else if (!active) {
       _timer?.cancel();
       _timer = null;
