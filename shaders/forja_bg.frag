@@ -52,9 +52,9 @@ void main() {
   float f = fbm(p + 2.1 * q);
   vec3 base = vec3(0.031, 0.035, 0.043);
   vec3 acc = mix(hi, hue(fract(t * 0.03 + f * 0.6)), rb);
-  vec3 col = mix(base, deep * 1.6, smoothstep(0.15, 0.65, f));
-  col = mix(col, acc * 0.95, smoothstep(0.35, 0.9, f * f * 1.7 + q.x * 0.4) * 0.9);
-  col *= 1.0 - 0.25 * smoothstep(0.3, 1.3, d);
+  vec3 col = mix(base, deep * 2.6, smoothstep(0.05, 0.55, f));
+  col = mix(col, acc * 1.15, smoothstep(0.18, 0.75, f * f * 1.7 + q.x * 0.4));
+  col *= 1.0 - 0.12 * smoothstep(0.3, 1.3, d);
   col += (h(FlutterFragCoord().xy + t) - 0.5) * 0.012;
   fragColor = vec4(col, 1.0);
 }
