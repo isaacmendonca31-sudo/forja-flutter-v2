@@ -55,6 +55,7 @@ class MainActivity : FlutterActivity() {
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
         }
+        RestReceiver.mostrarCronometro(this, quando)
         val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pending = descansoIntent()
         val exato = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
@@ -69,6 +70,7 @@ class MainActivity : FlutterActivity() {
     private fun cancelarDescanso() {
         val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarm.cancel(descansoIntent())
+        RestReceiver.esconderCronometro(this)
     }
 
     private fun vibrar(tempos: LongArray, amplitudes: IntArray) {
