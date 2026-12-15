@@ -137,7 +137,9 @@ class RestService : Service() {
                     .setChatInfo(
                         title = "Descanso",
                         timer = TimerInfo(
-                            -1, fim, total, System.currentTimeMillis()
+                            -1, fim,
+                            System.currentTimeMillis(),
+                            System.currentTimeMillis()
                         ),
                         pictureKey = "forja_icon"
                     )
