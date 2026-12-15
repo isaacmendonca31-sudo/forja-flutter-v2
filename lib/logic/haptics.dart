@@ -26,6 +26,30 @@ class ForjaHaptics {
     }
   }
 
+  /// Agenda a notificação de fim de descanso pro instante [fim], pra
+  /// vibrar mesmo com o app fechado ou a tela bloqueada.
+  static Future<void> agendarDescanso(DateTime fim) async {
+    try {
+      await _channel.invokeMethod('agendarDescanso', {
+        'quando': fim.millisecondsSinceEpoch,
+      });
+    } on MissingPluginException {
+      // Sem canal nativo, fica só a vibração em primeiro plano.
+    } on PlatformException {
+      // Idem.
+    }
+  }
+
+  static Future<void> cancelarDescanso() async {
+    try {
+      await _channel.invokeMethod('cancelarDescanso');
+    } on MissingPluginException {
+      // Idem.
+    } on PlatformException {
+      // Idem.
+    }
+  }
+
   /// Um pulso curto e firme: série concluída.
   static Future<void> serie() async {
     try {
