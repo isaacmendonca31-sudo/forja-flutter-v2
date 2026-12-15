@@ -38,6 +38,7 @@ class RestReceiver : BroadcastReceiver() {
             alarm.cancel(pending)
             context.getSharedPreferences("forja_descanso", Context.MODE_PRIVATE)
                 .edit().putLong("fim", 0L).apply()
+            vibrarComoAlarme(context)
             esconderCronometro(context)
             return
         }
