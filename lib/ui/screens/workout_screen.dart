@@ -129,7 +129,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       ..done = true;
     item.doneAt = store.now.millisecondsSinceEpoch;
     if (draft.paused) draft.togglePause(store.now.millisecondsSinceEpoch);
-    HapticFeedback.mediumImpact();
+    HapticFeedback.heavyImpact();
 
     if (store.settings.autoRest && draft.doneSets < draft.totalSets) {
       store.startRest(store.isCompound(item.exerciseId)

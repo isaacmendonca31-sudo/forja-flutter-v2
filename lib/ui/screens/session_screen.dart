@@ -44,7 +44,11 @@ class _SessionScreenState extends State<SessionScreen> {
       ambientRank.value =
           rankSession(session, store.sessions, isCompound: store.isCompound)
               .overall;
-      if (widget.justFinished) HapticFeedback.heavyImpact();
+      if (widget.justFinished) {
+        HapticFeedback.heavyImpact();
+        Future.delayed(const Duration(milliseconds: 200),
+            HapticFeedback.heavyImpact);
+      }
     });
   }
 
