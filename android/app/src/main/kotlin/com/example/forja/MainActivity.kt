@@ -31,6 +31,10 @@ class MainActivity : FlutterActivity() {
                     val quando = call.argument<Number>("quando")?.toLong()
                     if (quando != null) agendarDescanso(quando)
                     result.success(null)
+                } else if (call.method == "fimDescanso") {
+                    val fim = getSharedPreferences("forja_descanso", MODE_PRIVATE)
+                        .getLong("fim", 0L)
+                    result.success(fim)
                 } else if (call.method == "cancelarDescanso") {
                     cancelarDescanso()
                     result.success(null)
