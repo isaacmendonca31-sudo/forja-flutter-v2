@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Hyper Island do HyperOS (timer de descanso na ilha, igual ao nativo).
+    implementation("io.github.d4viddf:hyperisland_kit:0.4.5")
+}
