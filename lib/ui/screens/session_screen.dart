@@ -1,9 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../logic/format.dart';
+import '../../logic/haptics.dart';
 import '../../logic/rank.dart';
 import '../../logic/summary.dart';
 import '../../models/models.dart';
@@ -45,9 +45,7 @@ class _SessionScreenState extends State<SessionScreen> {
           rankSession(session, store.sessions, isCompound: store.isCompound)
               .overall;
       if (widget.justFinished) {
-        HapticFeedback.heavyImpact();
-        Future.delayed(const Duration(milliseconds: 200),
-            HapticFeedback.heavyImpact);
+        ForjaHaptics.forte();
       }
     });
   }

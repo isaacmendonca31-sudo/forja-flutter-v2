@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/library.dart';
 import '../../logic/format.dart';
+import '../../logic/haptics.dart';
 import '../../state/app_store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -137,6 +138,14 @@ class SettingsScreen extends StatelessWidget {
               (v) => settings.rankEffects = v),
           toggle('Vibrar ao fim do descanso', settings.vibrate,
               (v) => settings.vibrate = v),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: ForjaHaptics.forte,
+              icon: const Icon(Icons.vibration),
+              label: const Text('Testar vibração'),
+            ),
+          ),
         ]),
         card('Cor do tema', [
           for (var i = 0; i < palettes.length; i += 2)

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../logic/format.dart';
+import '../../logic/haptics.dart';
 import '../../logic/summary.dart';
 import '../../logic/workout.dart';
 import '../../models/models.dart';
@@ -129,7 +130,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       ..done = true;
     item.doneAt = store.now.millisecondsSinceEpoch;
     if (draft.paused) draft.togglePause(store.now.millisecondsSinceEpoch);
-    HapticFeedback.heavyImpact();
+    ForjaHaptics.serie();
 
     if (store.settings.autoRest && draft.doneSets < draft.totalSets) {
       store.startRest(store.isCompound(item.exerciseId)
