@@ -35,8 +35,18 @@ class RestService : Service() {
                 stopSelf()
                 return
             }
-            val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            manager.notify(RestReceiver.TIMER_NOTIFICATION_ID, montar())
+            // Na Hyper Island a contagem é do sistema: republicar a
+            // notificação a cada segundo faz a ilha reexpandir. Só
+            // atualiza no fallback, sem ilha.
+            val ilha = try {
+                HyperIslandNotification.isSupported(this@RestService)
+            } catch (e: Exception) {
+                false
+            }
+            if (!ilha) {
+                val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                manager.notify(RestReceiver.TIMER_NOTIFICATION_ID, montar())
+            }
             handler.postDelayed(this, 1000)
         }
     }
